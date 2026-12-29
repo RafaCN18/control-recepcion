@@ -48,7 +48,7 @@ def limpiar_codigo(serie):
         .str.strip()
     )
 
-def generar_plantilla_punta_negra(uploaded_file, sede, unidad_transporte, nr_placa, nr_orden_manual, unidades_manual):
+def generar_plantilla_punta_negra(uploaded_file, sede, unidad_transporte, nr_placa):
     TITULOS_SEDE = {
         "930": "RECEPCION PUNTA NEGRA -HUANCAYO 930",
         "960": "RECEPCION PUNTA NEGRA -HUANCAYO 960",
@@ -85,13 +85,13 @@ def generar_plantilla_punta_negra(uploaded_file, sede, unidad_transporte, nr_pla
     std_case_qty = pd.to_numeric(df["Std Case Qty"], errors="coerce").replace(0, float("nan"))
     bultos_total = math.ceil((un_env / std_case_qty).sum())
 
-    nr_orden = nr_orden_manual.strip()
-    if not nr_orden and "ASN Entrada" in df.columns:
+    nr_orden = ""
+    if "ASN Entrada" in df.columns:
         asns = limpiar_codigo(df["ASN Entrada"]).loc[lambda s: s != ""]
         if len(asns) > 0:
             nr_orden = asns.iloc[0]
 
-    unidades_enviadas = int(unidades_manual) if unidades_manual is not None else int(un_env.sum())
+    unidades_enviadas = int(un_env.sum())
 
     # ==========================================================================
     # CREACIÓN DE LA PLANTILLA CON MEDIDAS EXACTAS Y TODO CENTRADO
@@ -239,29 +239,25 @@ def generar_plantilla_punta_negra(uploaded_file, sede, unidad_transporte, nr_pla
 col1, col2 = st.columns(2)
 with col1:
     sede_input = st.selectbox("Sede", options=["988", "960", "930"], index=0)
-    nr_placa_input = st.text_input("Nro. de placa", placeholder="Ej: A4G-977")
-    unidad_input = st.text_input("Unidad de transporte (opcional)", placeholder='Vacío = "X DEFINIR"')
+    unidad_input = st.selectbox(
+        "Unidad de transporte",
+        options=["X DEFINIR", "MARLON FURGON", "MARLON PALETERO", "HUAYRAZ FURGON", "OTRO"],
+        index=0,
+    )
 
 with col2:
-    nr_orden_input = st.text_input("Nro. de orden / ASN (opcional)", placeholder="Vacío = automático de ASN Entrada")
-    unidades_txt = st.text_input("Unidades enviadas (opcional)", placeholder="Vacío = suma automática de Un Env")
+    nr_placa_input = st.text_input("Nro. de placa", placeholder="Ej: A4G-977")
 
 archivo_subido = st.file_uploader("Sube tu archivo CSV o Excel de recepción", type=["csv", "xlsx", "xls"])
 
 if archivo_subido:
     if st.button("Generar Plantilla Punta Negra", type="primary", use_container_width=True):
         try:
-            unidades_manual = None
-            if unidades_txt.strip():
-                unidades_manual = int(float(unidades_txt.strip().replace(",", "")))
-
             excel_bytes, nombre_salida, resumen = generar_plantilla_punta_negra(
                 archivo_subido,
                 sede_input,
                 unidad_input,
                 nr_placa_input,
-                nr_orden_input,
-                unidades_manual,
             )
 
             st.success(f"¡Plantilla lista! Sede: **{resumen['sede']}** | Orden: **{resumen['orden']}**")
